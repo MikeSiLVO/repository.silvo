@@ -13,7 +13,7 @@ Enable these settings in Kodi:
 
 ### Method 1: Direct Zip Install (Recommended)
 
-1. Download: [repository.silvo-1.0.0.zip](https://mikesilvo.github.io/repository.silvo/repository.silvo/repository.silvo-1.0.0.zip)
+1. Download: [repository.silvo-1.1.0.zip](https://mikesilvo.github.io/repository.silvo/repository.silvo/repository.silvo-1.1.0.zip)
 2. In Kodi: **Settings → Add-ons → Install from zip file**
 3. Select the downloaded file
 4. The repository will auto-update from GitHub Pages
@@ -24,7 +24,7 @@ Enable these settings in Kodi:
 2. URL: `https://mikesilvo.github.io/repository.silvo/`
 3. Name: `SiLVO Repo`
 4. **Settings → Add-ons → Install from zip file → SiLVO Repo**
-5. Install `repository.silvo-1.0.0.zip`
+5. Install `repository.silvo-1.1.0.zip`
 
 ## Important
 
