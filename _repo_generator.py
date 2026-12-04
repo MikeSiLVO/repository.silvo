@@ -1,35 +1,28 @@
 #!/usr/bin/env python3
-"""
-Repository Generator for repository.silvo
-Generates addons.xml, addons.xml.md5, and index.html files for each channel
-"""
+"""Generate addons.xml, its md5 and index.html listings for each repository.silvo channel."""
 
 import hashlib
+import re
 import sys
 from pathlib import Path
 from xml.dom import minidom
 
 
 class RepoGenerator:
-    """Generate addons.xml, addons.xml.md5, and index.html for repository channels"""
+    """Generator that writes every channel's addons.xml, checksum and listings when built."""
 
-    # Files to exclude from directory listings
+    CHANNELS = ('piers', 'q')
+
     EXCLUDED_FILES = {'.git', '.gitignore', '.github', 'README.md', 'AUTOMATION_SETUP.md',
                       'QUICK_REFERENCE.md', 'TESTING_CHECKLIST.md', '_addon_deploy_workflow.yml',
                       '_package_addon.py', '_repo_generator.py', 'index.html'}
 
     def __init__(self, channels=None):
-        """
-        Initialize generator and process channels
-
-        Args:
-            channels: List of channel names to process. If None, processes all found channels.
-        """
         if channels is None:
             channels = self._find_channels()
 
         if not channels:
-            print("No channels found. Expected directories: piers")
+            print(f"No channels found. Expected directories: {', '.join(self.CHANNELS)}")
             sys.exit(1)
 
         print(f"Processing {len(channels)} channel(s): {', '.join(channels)}")
@@ -39,20 +32,15 @@ class RepoGenerator:
         self._generate_root_index(channels)
 
     def _find_channels(self):
-        """Find all channel directories in current path"""
+        """Find the known channel folders in the working directory."""
         channels = []
         for item in Path('.').iterdir():
-            if item.is_dir() and item.name in ['piers', 'stable', 'alpha', 'beta']:
+            if item.is_dir() and item.name in self.CHANNELS:
                 channels.append(item.name)
         return sorted(channels)
 
     def _generate_channel(self, channel):
-        """
-        Generate addons.xml and addons.xml.md5 for a specific channel
-
-        Args:
-            channel: Name of the channel directory
-        """
+        """Generate a channel's addons.xml, md5 and listings, even with no add-ons."""
         channel_path = Path(channel)
         if not channel_path.exists():
             print(f"  Warning: Channel '{channel}' does not exist, skipping")
@@ -98,8 +86,7 @@ class RepoGenerator:
         addons_xml += '</addons>\n'
 
         if addon_count == 0:
-            print(f"  Warning: No valid addons found in {channel}/")
-            return
+            print(f"  No add-ons in {channel}/, writing an empty index")
 
         addons_xml_path = channel_path / "addons.xml"
         addons_xml_path.write_text(addons_xml, encoding='utf-8')
@@ -115,16 +102,8 @@ class RepoGenerator:
         self._generate_channel_index(channel_path)
 
     def _generate_index_html(self, directory: Path, entries: list[str]) -> None:
-        """
-        Generate index.html with hidden links for Kodi file manager browsing.
-
-        Kodi's HTTPDirectory parser looks for <a href="X">X</a> patterns where
-        the link text matches the href. CSS styling is ignored.
-
-        Args:
-            directory: Path to write index.html
-            entries: List of file/folder names (folders should end with /)
-        """
+        """Generate an index.html of hidden links that Kodi's file manager can browse."""
+        # Kodi's HTTP directory parser only takes links whose text matches the href
         links = '\n'.join(f'<a href="{e}">{e}</a>' for e in sorted(entries))
         html = f'''<!DOCTYPE html>
 <html>
@@ -142,7 +121,7 @@ class RepoGenerator:
         print(f"  Generated: {index_path} ({len(entries)} entries)")
 
     def _generate_root_index(self, channels: list[str]) -> None:
-        """Inject hidden links into existing root index.html for Kodi file manager."""
+        """Generate root index.html's file manager links and the repository.silvo listing."""
         print(f"\n{'='*60}")
         print("Updating root index.html with hidden links")
         print(f"{'='*60}")
@@ -166,8 +145,6 @@ class RepoGenerator:
 '''
         content = index_path.read_text(encoding='utf-8')
 
-        # Remove any existing hidden block
-        import re
         content = re.sub(
             r'<!-- Hidden directory listing for Kodi file manager -->.*?</div>\s*',
             '',
@@ -175,7 +152,6 @@ class RepoGenerator:
             flags=re.DOTALL
         )
 
-        # Inject hidden block after <body> tag
         if '<body>' in content:
             content = content.replace('<body>', f'<body>\n{hidden_block}', 1)
         elif '<body' in content:
@@ -184,7 +160,6 @@ class RepoGenerator:
         index_path.write_text(content, encoding='utf-8')
         print(f"  Updated: {index_path} (injected {len(entries)} hidden links)")
 
-        # Also generate index for repository.silvo folder
         repo_path = Path('repository.silvo')
         if repo_path.is_dir():
             self._generate_addon_index(repo_path)
