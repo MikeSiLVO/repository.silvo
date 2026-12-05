@@ -22,28 +22,40 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Package and deploy to piers
+      - name: Package, deploy to piers and push
         run: |
-          VERSION=$(python3 -c "import xml.etree.ElementTree as ET; print(ET.parse('repository.silvo/addon.xml').getroot().get('version'))")
-          ZIP="repository.silvo-${VERSION}.zip"
-          if [ -f "piers/repository.silvo/${ZIP}" ]; then
-            echo "${ZIP} is already deployed"
-            exit 0
-          fi
-
-          python _package_addon.py repository.silvo/
-          rm -f repository.silvo/*.zip
-          mv "${ZIP}" repository.silvo/
-          mkdir -p piers/repository.silvo
-          rm -f piers/repository.silvo/*.zip
-          cp repository.silvo/addon.xml repository.silvo/icon.png repository.silvo/fanart.jpg \
-             "repository.silvo/${ZIP}" piers/repository.silvo/
-          sed -i -E "s/repository\.silvo-[0-9][0-9A-Za-z.~+-]*\.zip/${ZIP}/g" README.md index.html
-          python _repo_generator.py
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A repository.silvo piers README.md index.html
-          git commit -m "Deploy: repository.silvo v${VERSION}"
-          git pull --rebase
-          git push
+
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            git clean -fdq
+
+            VERSION=$(python3 -c "import xml.etree.ElementTree as ET; print(ET.parse('repository.silvo/addon.xml').getroot().get('version'))")
+            ZIP="repository.silvo-${VERSION}.zip"
+            if [ -f "piers/repository.silvo/${ZIP}" ]; then
+              echo "${ZIP} is already deployed"
+              exit 0
+            fi
+
+            python _package_addon.py repository.silvo/
+            rm -f repository.silvo/*.zip
+            mv "${ZIP}" repository.silvo/
+            mkdir -p piers/repository.silvo
+            rm -f piers/repository.silvo/*.zip
+            cp repository.silvo/addon.xml repository.silvo/icon.png repository.silvo/fanart.jpg \
+               "repository.silvo/${ZIP}" piers/repository.silvo/
+            sed -i -E "s/repository\.silvo-[0-9][0-9A-Za-z.~+-]*\.zip/${ZIP}/g" README.md index.html
+            python _repo_generator.py
+
+            git add -A repository.silvo piers README.md index.html
+            git commit -q -m "Deploy: repository.silvo v${VERSION}"
+            if git push -q origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push rejected on attempt ${attempt}, redeploying on the new main"
+            sleep $((attempt * 5 + RANDOM % 10))
+          done
+          echo "Push still rejected after 5 attempts"
+          exit 1
