@@ -887,7 +887,7 @@
 </addon>
 <addon id="weather.nws"
        name="NWS Weather"
-       version="1.0.1"
+       version="1.0.2"
        provider-name="SiLVO">
   <requires>
     <import addon="xbmc.python" version="3.0.2"/>
@@ -899,6 +899,9 @@
     <forum>https://forum.kodi.tv/showthread.php?tid=389200</forum>
     <source>https://github.com/MikeSiLVO/weather.nws</source>
     <news>
+1.0.2
+- Search text and coordinates are no longer written to the debug log
+
 1.0.1
 - Remove location button for each location in settings
 - Weather refreshes after a location is set or removed
